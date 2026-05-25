@@ -4,22 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.zkf.agent.zhengwuyun.dto.ApiDataResponse;
 import org.example.zkf.agent.zhengwuyun.dto.ApiResponse;
-import org.example.zkf.agent.zhengwuyun.dto.FileInfoVO;
-import org.example.zkf.agent.zhengwuyun.model.FileInfo;
-import org.example.zkf.agent.zhengwuyun.repository.FileInfoRepository;
 import org.example.zkf.agent.zhengwuyun.service.FileUploadService;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 文件处理控制器
@@ -31,7 +22,6 @@ import java.util.stream.Collectors;
 public class FileProcessingController {
 
     private final FileUploadService fileUploadService;
-    private final FileInfoRepository fileInfoRepository;
 
     /**
      * 上传文件（异步保存数据库）
@@ -124,41 +114,22 @@ public class FileProcessingController {
                 uploaderId = 0L;
             }
 
-            // 按创建时间降序排序
-            Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createTime"));
-
-            Page<FileInfo> fileInfoPage;
-
-            if (all) {
-                // 查询所有文件（分页）
-                fileInfoPage = fileInfoRepository.findAll(pageable);
-            } else {
-                // 查询当前用户上传的文件（分页）
-                fileInfoPage = fileInfoRepository.findByUploaderId(uploaderId, pageable);
-            }
-
-            // 转换为 DTO
-            List<FileInfoVO> fileList = fileInfoPage.getContent().stream()
-                    .map(fileInfo -> new FileInfoVO(
-                            fileInfo.getOssUrl(),
-                            fileInfo.getOriginalName(),
-                            fileInfo.getFileType()
-                    ))
-                    .collect(Collectors.toList());
+            // 调用 Service 层查询文件列表
+            FileUploadService.FilePageResult pageResult = fileUploadService.listFiles(uploaderId, all, page, size);
 
             // 构建分页响应
             Map<String, Object> data = new HashMap<>();
-            data.put("list", fileList);
-            data.put("total", fileInfoPage.getTotalElements());
-            data.put("page", fileInfoPage.getNumber());
-            data.put("size", fileInfoPage.getSize());
-            data.put("totalPages", fileInfoPage.getTotalPages());
+            data.put("list", pageResult.list());
+            data.put("total", pageResult.total());
+            data.put("page", pageResult.page());
+            data.put("size", pageResult.size());
+            data.put("totalPages", pageResult.totalPages());
             
             logMap.put("uploaderId", uploaderId);
             logMap.put("all", all);
             logMap.put("page", page);
             logMap.put("size", size);
-            logMap.put("total", fileInfoPage.getTotalElements());
+            logMap.put("total", pageResult.total());
 
             return ResponseEntity.ok(ApiDataResponse.of("查询成功", data));
         } catch (Exception e) {

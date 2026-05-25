@@ -24,6 +24,8 @@
         <java.version>17</java.version>
         <spring-ai.version>1.1.4</spring-ai.version>
         <alibaba.framework.version>1.1.2.0</alibaba.framework.version>
+        <rocketmq.version>2.2.3</rocketmq.version>
+        <aliyun-oss.version>3.17.4</aliyun-oss.version>
     </properties>
 
     <dependencies>
@@ -58,12 +60,34 @@
     <!-- 将 Spring AI BOM 管理移到这里 -->
     <dependencyManagement>
         <dependencies>
+            <!-- Spring AI BOM -->
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>${spring-ai.version}</version> <!-- 使用属性引用 -->
+                <version>${spring-ai.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            
+            <!-- RocketMQ -->
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-spring-boot-starter</artifactId>
+                <version>${rocketmq.version}</version>
+            </dependency>
+            
+            <!-- Aliyun OSS -->
+            <dependency>
+                <groupId>com.aliyun.oss</groupId>
+                <artifactId>aliyun-sdk-oss</artifactId>
+                <version>${aliyun-oss.version}</version>
+            </dependency>
+            
+            <!-- Alibaba Agent Framework -->
+            <dependency>
+                <groupId>com.alibaba.cloud.ai</groupId>
+                <artifactId>spring-ai-alibaba-agent-framework</artifactId>
+                <version>${alibaba.framework.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

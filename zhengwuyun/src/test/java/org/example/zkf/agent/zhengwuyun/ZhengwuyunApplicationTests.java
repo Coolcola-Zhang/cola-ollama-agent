@@ -2,7 +2,7 @@ package org.example.zkf.agent.zhengwuyun;
 
 import org.example.zkf.agent.domain.SnowflakeIdGenerator;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.ollama.OllamaChatModel;
+import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -10,7 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 class ZhengwuyunApplicationTests {
 
     @Autowired
-    private OllamaChatModel ollamaChatModel;
+    private OpenAiChatModel openAiChatModel;
 
     @Autowired
     private SnowflakeIdGenerator snowflakeIdGenerator;
@@ -18,7 +18,7 @@ class ZhengwuyunApplicationTests {
     @Test
     public void testChat() {
 
-        String text = ollamaChatModel.call("你是谁");
+        String text = openAiChatModel.call("你是谁");
         System.out.println(text);
     }
 

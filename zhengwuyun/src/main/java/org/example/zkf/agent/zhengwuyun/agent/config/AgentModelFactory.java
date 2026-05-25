@@ -1,9 +1,9 @@
 package org.example.zkf.agent.zhengwuyun.agent.config;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.ollama.OllamaChatModel;
-import org.springframework.ai.ollama.api.OllamaApi;
-import org.springframework.ai.ollama.api.OllamaChatOptions;
+import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,8 +16,11 @@ import java.util.concurrent.ConcurrentHashMap;
 @Configuration
 public class AgentModelFactory {
 
-    @Value("${spring.ai.ollama.base-url:http://localhost:11434}")
+    @Value("${spring.ai.openai.base-url:https://api.deepseek.com/v1}")
     private String baseUrl;
+
+    @Value("${spring.ai.openai.api-key:}")
+    private String apiKey;
 
     private final Map<String, ChatClient> cache = new ConcurrentHashMap<>();
 
@@ -26,16 +29,19 @@ public class AgentModelFactory {
      */
     public ChatClient getClient(String model, double temperature) {
         return cache.computeIfAbsent(model, m -> {
-            var ollamaModel = OllamaChatModel.builder()
-                    .ollamaApi(OllamaApi.builder().baseUrl(baseUrl).build())
+            var openAiModel = OpenAiChatModel.builder()
+                    .openAiApi(OpenAiApi.builder()
+                            .baseUrl(baseUrl)
+                            .apiKey(apiKey)
+                            .build())
                     .defaultOptions(
-                            OllamaChatOptions.builder()
+                            OpenAiChatOptions.builder()
                                     .model(m)
                                     .temperature(temperature)
                                     .build()
                     )
                     .build();
-            return ChatClient.builder(ollamaModel).build();
+            return ChatClient.builder(openAiModel).build();
         });
     }
 }

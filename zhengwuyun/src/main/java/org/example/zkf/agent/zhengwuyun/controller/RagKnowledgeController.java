@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.zkf.agent.zhengwuyun.dto.ApiDataResponse;
 import org.example.zkf.agent.zhengwuyun.dto.ApiResponse;
+import org.example.zkf.agent.zhengwuyun.dto.KnowledgeRequest;
 import org.example.zkf.agent.zhengwuyun.service.RagKnowledgeService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -62,17 +63,17 @@ public class RagKnowledgeController {
         Map<String, Object> logMap = new HashMap<>();
         try {
             ragKnowledgeService.addKnowledge(
-                    request.documentId,
-                    request.content,
-                    request.metadata
+                    request.getDocumentId(),
+                    request.getContent(),
+                    request.getMetadata()
             );
             
-            logMap.put("documentId", request.documentId);
-            logMap.put("contentLength", request.content != null ? request.content.length() : 0);
+            logMap.put("documentId", request.getDocumentId());
+            logMap.put("contentLength", request.getContent() != null ? request.getContent().length() : 0);
             
             return ResponseEntity.ok(ApiDataResponse.of("知识添加成功", null));
         } catch (Exception e) {
-            log.error("添加知识失败: documentId={}", request.documentId, e);
+            log.error("添加知识失败: documentId={}", request.getDocumentId(), e);
             return ResponseEntity.badRequest().body(ApiResponse.error("添加失败: " + e.getMessage()));
         } finally {
             if (!logMap.isEmpty()) {
@@ -90,9 +91,9 @@ public class RagKnowledgeController {
         try {
             List<RagKnowledgeService.KnowledgeDocument> documents = requests.stream()
                     .map(req -> new RagKnowledgeService.KnowledgeDocument(
-                            req.documentId,
-                            req.content,
-                            req.metadata
+                            req.getDocumentId(),
+                            req.getContent(),
+                            req.getMetadata()
                     ))
                     .toList();
             
@@ -112,22 +113,5 @@ public class RagKnowledgeController {
                 log.info("批量添加知识完成: {}", logMap);
             }
         }
-    }
-
-    /**
-     * 知识请求 DTO
-     */
-    public static class KnowledgeRequest {
-        private String documentId;
-        private String content;
-        private Map<String, Object> metadata;
-
-        // Getters & Setters
-        public String getDocumentId() { return documentId; }
-        public void setDocumentId(String documentId) { this.documentId = documentId; }
-        public String getContent() { return content; }
-        public void setContent(String content) { this.content = content; }
-        public Map<String, Object> getMetadata() { return metadata; }
-        public void setMetadata(Map<String, Object> metadata) { this.metadata = metadata; }
     }
 }

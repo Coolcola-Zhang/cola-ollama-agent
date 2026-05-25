@@ -2,6 +2,7 @@ package org.example.zkf.agent.zhengwuyun.service;
 
 import org.example.zkf.agent.zhengwuyun.dto.AdminUserDTO;
 import org.example.zkf.agent.zhengwuyun.dto.UpdateUserDTO;
+import org.example.zkf.agent.zhengwuyun.dto.UserDetailVO;
 import org.example.zkf.agent.zhengwuyun.model.AdminUser;
 
 /**
@@ -16,6 +17,15 @@ public interface AdminUserService {
      * @return 注册成功的用户信息
      */
     AdminUser register(AdminUserDTO userDTO);
+
+    /**
+     * 用户登录（包含验证、更新最后登录时间等）
+     *
+     * @param username 用户名
+     * @param password 明文密码
+     * @return 用户详细信息
+     */
+    UserDetailVO login(String username, String password);
 
     /**
      * 根据用户名查询用户
@@ -63,4 +73,12 @@ public interface AdminUserService {
      * @param username 用户名
      */
     void deleteUser(String username);
+
+    /**
+     * 加密密码
+     *
+     * @param password 明文密码
+     * @return 加密后的密码
+     */
+    String encryptPassword(String password);
 }

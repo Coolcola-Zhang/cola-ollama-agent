@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UserDetailVO {
 
-    private String userId;
+    private String id;
 
     private String username;
 

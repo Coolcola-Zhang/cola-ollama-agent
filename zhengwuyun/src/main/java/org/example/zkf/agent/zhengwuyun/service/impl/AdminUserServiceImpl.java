@@ -3,9 +3,11 @@ package org.example.zkf.agent.zhengwuyun.service.impl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.zkf.agent.domain.PasswordCryptoUtil;
+import org.example.zkf.agent.domain.ThreadPoolUtil;
 import org.example.zkf.agent.domain.enums.UserStatus;
 import org.example.zkf.agent.zhengwuyun.dto.AdminUserDTO;
 import org.example.zkf.agent.zhengwuyun.dto.UpdateUserDTO;
+import org.example.zkf.agent.zhengwuyun.dto.UserDetailVO;
 import org.example.zkf.agent.zhengwuyun.model.AdminUser;
 import org.example.zkf.agent.zhengwuyun.repository.AdminUserRepository;
 import org.example.zkf.agent.zhengwuyun.service.AdminUserService;
@@ -27,6 +29,7 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     private final AdminUserRepository adminUserRepository;
     private final PasswordCryptoUtil passwordCryptoUtil;
+    private final ThreadPoolUtil threadPoolUtil;
 
     /**
      * 注册用户
@@ -83,6 +86,54 @@ public class AdminUserServiceImpl implements AdminUserService {
         } finally {
             if (!logMap.isEmpty()) {
                 log.info("用户注册完成: {}", logMap);
+            }
+        }
+    }
+
+    /**
+     * 用户登录（包含验证、更新最后登录时间等）
+     *
+     * @param username 用户名
+     * @param password 明文密码
+     * @return 用户详细信息
+     */
+    @Override
+    public UserDetailVO login(String username, String password) {
+        Map<String, Object> logMap = new HashMap<>();
+        try {
+            // 1. 验证用户名和密码
+            boolean isValid = verifyLogin(username, password);
+            if (!isValid) {
+                throw new RuntimeException("用户名或密码错误");
+            }
+
+            // 2. 获取用户信息
+            AdminUser user = findByUsername(username);
+
+            // 3. 异步更新最后登录时间
+            String userId = user.getId();
+            threadPoolUtil.execute(() -> {
+                try {
+                    updateLastLoginAt(userId);
+                } catch (Exception e) {
+                    log.error("异步更新用户最后登录时间失败: userId={}", userId, e);
+                }
+            });
+
+            logMap.put("username", username);
+            logMap.put("userId", userId);
+            logMap.put("result", "success");
+
+            // 4. 返回用户详细信息
+            return new UserDetailVO(
+                    user.getId(),
+                    user.getUsername(),
+                    user.getEmail(),
+                    user.getNickname()
+            );
+        } finally {
+            if (!logMap.isEmpty()) {
+                log.info("用户登录完成: {}", logMap);
             }
         }
     }
@@ -212,5 +263,16 @@ public class AdminUserServiceImpl implements AdminUserService {
                 log.info("用户注销完成: {}", logMap);
             }
         }
+    }
+
+    /**
+     * 加密密码
+     *
+     * @param password 明文密码
+     * @return 加密后的密码
+     */
+    @Override
+    public String encryptPassword(String password) {
+        return passwordCryptoUtil.encrypt(password);
     }
 }

@@ -9,9 +9,9 @@ import org.example.zkf.agent.zhengwuyun.service.RagKnowledgeService;
 import org.example.zkf.agent.zhengwuyun.service.ZhengwuAgentService;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.ollama.OllamaChatModel;
-import org.springframework.ai.ollama.api.OllamaApi;
-import org.springframework.ai.ollama.api.OllamaChatOptions;
+import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -20,15 +20,18 @@ import java.util.Map;
 
 /**
  * 政务智能体服务实现
- * 使用 ReactAgent 双模型工作流：DeepSeek-R1 分析 + Qwen3.5 回答
+ * 使用 ReactAgent 双模型工作流：DeepSeek 分析 + DeepSeek 回答
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
 
-    @Value("${spring.ai.ollama.base-url:http://localhost:11434}")
-    private String ollamaBaseUrl;
+    @Value("${spring.ai.openai.base-url:https://api.deepseek.com/v1}")
+    private String deepseekBaseUrl;
+
+    @Value("${spring.ai.openai.api-key:}")
+    private String apiKey;
 
     private final RagKnowledgeService ragKnowledgeService;
 
@@ -75,7 +78,7 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
             AgentResponse response = new AgentResponse(
                     summary,
                     answer,
-                    "deepseek-r1-Agent(分析) -> qwen3.5-Agent(回答)",
+                    "deepseek-Agent(分析) -> deepseek-Agent(回答)",
                     new String[]{"政务信息分析助手", "政务回答助手"}
             );
             
@@ -95,12 +98,12 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
     }
 
     /**
-     * 执行 DeepSeek-R1 分析步骤
+     * 执行 DeepSeek 分析步骤
      */
     private String executeAnalysis(String userQuestion) throws GraphRunnerException {
         Map<String, Object> logMap = new HashMap<>();
         try {
-            ChatModel deepseekModel = createChatModel("deepseek-r1:latest", 0.3);
+            ChatModel deepseekModel = createChatModel("deepseek-chat", 0.3);
             
             ReactAgent analysisAgent = ReactAgent.builder()
                     .name("政务信息分析助手")
@@ -116,22 +119,22 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
             
             return result.getText();
         } catch (GraphRunnerException e) {
-            log.error("DeepSeek-R1 分析 Agent 执行失败", e);
+            log.error("DeepSeek 分析 Agent 执行失败", e);
             throw e;
         } finally {
             if (!logMap.isEmpty()) {
-                log.info("DeepSeek-R1 分析完成: {}", logMap);
+                log.info("DeepSeek 分析完成: {}", logMap);
             }
         }
     }
 
     /**
-     * 执行 Qwen3.5 回答步骤
+     * 执行 DeepSeek 回答步骤
      */
     private String executeAnswer(String summary, String customSystemPrompt) throws GraphRunnerException {
         Map<String, Object> logMap = new HashMap<>();
         try {
-            ChatModel qwenModel = createChatModel("qwen3.5:4b", 0.7);
+            ChatModel deepseekModel = createChatModel("deepseek-chat", 0.7);
             
             String systemPrompt = (customSystemPrompt != null && !customSystemPrompt.isEmpty()) 
                     ? customSystemPrompt 
@@ -139,7 +142,7 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
 
             ReactAgent answerAgent = ReactAgent.builder()
                     .name("政务回答助手")
-                    .model(qwenModel)
+                    .model(deepseekModel)
                     .instruction(String.format(ANSWER_INSTRUCTION_TEMPLATE, systemPrompt))
                     .saver(new MemorySaver())
                     .build();
@@ -156,11 +159,11 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
             
             return result.getText();
         } catch (GraphRunnerException e) {
-            log.error("Qwen3.5 回答 Agent 执行失败", e);
+            log.error("DeepSeek 回答 Agent 执行失败", e);
             throw e;
         } finally {
             if (!logMap.isEmpty()) {
-                log.info("Qwen3.5 回答完成: {}", logMap);
+                log.info("DeepSeek 回答完成: {}", logMap);
             }
         }
     }
@@ -236,10 +239,13 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
      * 创建指定模型的 ChatModel
      */
     private ChatModel createChatModel(String modelName, double temperature) {
-        return OllamaChatModel.builder()
-                .ollamaApi(OllamaApi.builder().baseUrl(ollamaBaseUrl).build())
+        return OpenAiChatModel.builder()
+                .openAiApi(OpenAiApi.builder()
+                        .baseUrl(deepseekBaseUrl)
+                        .apiKey(apiKey)
+                        .build())
                 .defaultOptions(
-                        OllamaChatOptions.builder()
+                        OpenAiChatOptions.builder()
                                 .model(modelName)
                                 .temperature(temperature)
                                 .build()

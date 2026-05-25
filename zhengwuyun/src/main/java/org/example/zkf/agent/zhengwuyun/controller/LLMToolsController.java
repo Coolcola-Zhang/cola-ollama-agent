@@ -2,14 +2,17 @@ package org.example.zkf.agent.zhengwuyun.controller;
 
 import com.alibaba.cloud.ai.graph.agent.ReactAgent;
 import com.alibaba.cloud.ai.graph.checkpoint.savers.MemorySaver;
+import com.aliyuncs.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.zkf.agent.zhengwuyun.dto.AgentRequest;
 import org.example.zkf.agent.zhengwuyun.dto.ApiDataResponse;
 import org.example.zkf.agent.zhengwuyun.dto.ApiResponse;
+import org.example.zkf.agent.zhengwuyun.dto.ChatRequest;
 import org.example.zkf.agent.zhengwuyun.service.ZhengwuAgentService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.ollama.api.OllamaChatOptions;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -45,7 +48,11 @@ public class LLMToolsController {
                     .system(request.getSystemPrompt() != null ? request.getSystemPrompt() : "你是一个有用的 AI 助手。");
 
             if (request.getModel() != null && !request.getModel().isEmpty()) {
-                promptSpec.options(OllamaChatOptions.builder().model(request.getModel()).build());
+                promptSpec.options(OpenAiChatOptions.builder().model(request.getModel()).build());
+            }
+
+            if (StringUtils.isEmpty(request.getModel())) {
+                request.setModel("deepseek-v4-pro");
             }
 
             String response = promptSpec.call().content();
@@ -113,7 +120,7 @@ public class LLMToolsController {
 
         var promptSpec = chatClient.prompt().user(request.getMessage());
         if (request.getModel() != null && !request.getModel().isEmpty()) {
-            promptSpec.options(OllamaChatOptions.builder().model(request.getModel()).build());
+            promptSpec.options(OpenAiChatOptions.builder().model(request.getModel()).build());
         }
 
         promptSpec.stream().content().doOnNext(chunk -> {
@@ -127,32 +134,5 @@ public class LLMToolsController {
           .subscribe();
 
         return emitter;
-    }
-
-    // DTO 定义
-    public static class ChatRequest {
-        private String model;
-        private String systemPrompt;
-        private String message;
-        // Getters & Setters
-        public String getModel() { return model; }
-        public void setModel(String model) { this.model = model; }
-        public String getSystemPrompt() { return systemPrompt; }
-        public void setSystemPrompt(String systemPrompt) { this.systemPrompt = systemPrompt; }
-        public String getMessage() { return message; }
-        public void setMessage(String message) { this.message = message; }
-    }
-
-    public static class AgentRequest {
-        private String model;
-        private String systemPrompt;
-        private String task;
-        // Getters & Setters
-        public String getModel() { return model; }
-        public void setModel(String model) { this.model = model; }
-        public String getSystemPrompt() { return systemPrompt; }
-        public void setSystemPrompt(String systemPrompt) { this.systemPrompt = systemPrompt; }
-        public String getTask() { return task; }
-        public void setTask(String task) { this.task = task; }
     }
 }

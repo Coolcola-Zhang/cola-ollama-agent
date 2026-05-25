@@ -5,22 +5,26 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.zkf.agent.domain.ThreadPoolUtil;
 import org.example.zkf.agent.zhengwuyun.config.OssConfig;
+import org.example.zkf.agent.zhengwuyun.dto.FileInfoVO;
 import org.example.zkf.agent.zhengwuyun.model.FileInfo;
 import org.example.zkf.agent.zhengwuyun.repository.FileInfoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * 文件上传服务
@@ -263,6 +267,72 @@ public class FileUploadService {
         }
         return filename.substring(filename.lastIndexOf("."));
     }
+
+    /**
+     * 查询文件列表
+     *
+     * @param uploaderId 上传者ID
+     * @param all        是否查询全部
+     * @param page       页码
+     * @param size       每页大小
+     * @return 分页文件信息
+     */
+    public FilePageResult listFiles(Long uploaderId, Boolean all, Integer page, Integer size) {
+        Map<String, Object> logMap = new HashMap<>();
+        try {
+            // 按创建时间降序排序
+            Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createTime"));
+
+            Page<FileInfo> fileInfoPage;
+
+            if (all) {
+                // 查询所有文件（分页）
+                fileInfoPage = fileInfoRepository.findAll(pageable);
+            } else {
+                // 查询当前用户上传的文件（分页）
+                fileInfoPage = fileInfoRepository.findByUploaderId(uploaderId, pageable);
+            }
+
+            // 转换为 DTO
+            List<FileInfoVO> fileList = fileInfoPage.getContent().stream()
+                    .map(fileInfo -> new FileInfoVO(
+                            fileInfo.getOssUrl(),
+                            fileInfo.getOriginalName(),
+                            fileInfo.getFileType()
+                    ))
+                    .collect(Collectors.toList());
+
+            // 收集日志信息
+            logMap.put("uploaderId", uploaderId);
+            logMap.put("all", all);
+            logMap.put("page", page);
+            logMap.put("size", size);
+            logMap.put("total", fileInfoPage.getTotalElements());
+
+            return new FilePageResult(
+                    fileList,
+                    fileInfoPage.getTotalElements(),
+                    fileInfoPage.getNumber(),
+                    fileInfoPage.getSize(),
+                    fileInfoPage.getTotalPages()
+            );
+        } finally {
+            if (!logMap.isEmpty()) {
+                log.info("查询文件列表完成: {}", logMap);
+            }
+        }
+    }
+
+    /**
+     * 文件分页查询结果
+     */
+    public record FilePageResult(
+            List<FileInfoVO> list,
+            Long total,
+            Integer page,
+            Integer size,
+            Integer totalPages
+    ) {}
 
     /**
      * 文件上传结果（用于立即返回）

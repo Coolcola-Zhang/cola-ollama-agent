@@ -41,7 +41,7 @@ public class RagConfig {
      * 用于存储和检索政务知识文档的向量表示
      */
     @Bean
-    public VectorStore vectorStore(MilvusServiceClient milvusServiceClient, EmbeddingModel embeddingModel) {
+    public VectorStore getVectorStore(MilvusServiceClient milvusServiceClient, EmbeddingModel embeddingModel) {
         return MilvusVectorStore.builder(milvusServiceClient, embeddingModel)
                 .collectionName(collectionName)
                 .initializeSchema(true)  // 自动初始化集合结构
