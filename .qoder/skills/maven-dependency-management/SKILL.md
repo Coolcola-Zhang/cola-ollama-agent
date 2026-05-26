@@ -995,6 +995,133 @@ try {
 - [ ] 依赖范围（scope）是否正确设置？
 - [ ] 是否有依赖冲突需要解决？
 
+## 代码修改后的验证流程
+
+**重要原则**：每次更新完代码后，必须自动进行编译检查和测试检查，确保代码质量。
+
+### 1. 编译检查
+
+**执行命令**：
+```bash
+# 清理并编译整个项目（跳过测试）
+mvn clean compile -DskipTests
+
+# 或者编译特定模块
+mvn clean compile -pl zhengwuyun -am -DskipTests
+```
+
+**检查要点**：
+- ✅ 编译成功，无错误
+- ✅ 无警告信息（或警告可接受）
+- ✅ 所有依赖正确解析
+- ✅ 导入语句正确
+
+**常见问题**：
+- 缺少依赖：检查 pom.xml 是否正确配置
+- 导入错误：确认类路径和包名正确
+- 版本冲突：运行 `mvn dependency:tree` 检查
+
+### 2. 测试检查
+
+**执行命令**：
+```bash
+# 运行所有测试
+mvn test
+
+# 运行特定模块的测试
+mvn test -pl zhengwuyun
+
+# 运行特定测试类
+mvn test -Dtest=AdminUserServiceTest
+
+# 运行特定测试方法
+mvn test -Dtest=AdminUserServiceTest#testRegister
+```
+
+**检查要点**：
+- ✅ 所有测试用例通过
+- ✅ 测试覆盖率符合要求
+- ✅ 无测试失败或错误
+- ✅ 测试日志清晰可读
+
+**测试策略**：
+- 单元测试：Service 层、Util 工具类
+- 集成测试：Repository 层、Controller 层
+- 端到端测试：完整业务流程
+
+### 3. 自动化验证流程
+
+**推荐的工作流程**：
+```bash
+# 1. 修改代码后，先编译检查
+mvn clean compile -DskipTests
+
+# 2. 编译通过后，运行测试
+mvn test
+
+# 3. 测试通过后，打包验证
+mvn clean package -DskipTests
+
+# 4. （可选）安装到本地仓库
+mvn clean install -DskipTests
+```
+
+**IDE 中的快捷操作**：
+- IntelliJ IDEA：使用 Maven 面板的 "Lifecycle" → "compile" 和 "test"
+- VS Code：使用 Maven for Java 扩展的运行配置
+- Eclipse：右键项目 → Run As → Maven build
+
+### 4. CI/CD 集成建议
+
+**GitHub Actions 示例**：
+```yaml
+name: Build and Test
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up JDK 17
+        uses: actions/setup-java@v3
+        with:
+          java-version: '17'
+      - name: Build with Maven
+        run: mvn clean compile -DskipTests
+      - name: Run tests
+        run: mvn test
+      - name: Package
+        run: mvn package -DskipTests
+```
+
+### 5. 验证失败处理
+
+**编译失败**：
+1. 查看错误信息，定位问题行
+2. 检查依赖是否正确配置
+3. 检查导入语句和类路径
+4. 清理缓存：`mvn clean`
+5. 重新编译
+
+**测试失败**：
+1. 查看测试报告：`target/surefire-reports/`
+2. 分析失败原因（逻辑错误、环境问题、数据问题）
+3. 修复代码或测试用例
+4. 重新运行测试
+5. 确保所有测试通过后再提交代码
+
+### 6. 最佳实践
+
+- ✅ **每次提交前必须通过编译和测试**
+- ✅ **使用 `-DskipTests` 仅在快速验证编译时使用**
+- ✅ **正式提交前必须运行完整测试套件**
+- ✅ **新增功能必须编写对应的单元测试**
+- ✅ **修复 Bug 后必须运行相关测试用例**
+- ✅ **定期运行 `mvn dependency:analyze` 检查未使用的依赖**
+- ❌ **禁止提交编译失败的代码**
+- ❌ **禁止提交测试失败的代码**
+- ❌ **禁止跳过测试直接部署到生产环境**
+
 ## 参考示例
 
 当前项目的架构：

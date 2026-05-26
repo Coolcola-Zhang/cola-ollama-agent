@@ -24,7 +24,7 @@ public class FileProcessingController {
     private final FileUploadService fileUploadService;
 
     /**
-     * 上传文件（异步保存数据库）
+     * 上传文件（Base64 编码存储到数据库）
      *
      * @param file       文件
      * @param uploaderId 上传者ID（可以从 Token 中获取）
@@ -40,23 +40,23 @@ public class FileProcessingController {
                 uploaderId = 0L;
             }
 
-            // 上传到OSS后立即返回，数据库保存由线程池异步处理
+            // 上传文件（Base64 编码存储）
             FileUploadService.FileUploadResult uploadResult = fileUploadService.uploadFile(file, uploaderId);
 
             // 构建响应数据
             Map<String, Object> data = new HashMap<>();
-            data.put("ossUrl", uploadResult.ossUrl());
-            data.put("fileKey", uploadResult.fileKey());
-            data.put("originalName", uploadResult.originalName());
+            data.put("fileId", uploadResult.fileId());
+            data.put("fileName", uploadResult.fileName());
             data.put("fileSize", uploadResult.fileSize());
-            data.put("fileType", uploadResult.fileType());
-            data.put("asyncSave", true); // 标记为异步保存
+            data.put("contentType", uploadResult.contentType());
+            data.put("storageType", "database_base64"); // 标记为数据库 Base64 存储
 
-            logMap.put("filename", uploadResult.originalName());
+            logMap.put("filename", uploadResult.fileName());
+            logMap.put("fileId", uploadResult.fileId());
             logMap.put("fileSize", uploadResult.fileSize());
             logMap.put("uploaderId", uploaderId);
 
-            return ResponseEntity.ok(ApiDataResponse.of("文件上传成功，正在异步保存数据库", data));
+            return ResponseEntity.ok(ApiDataResponse.of("文件上传成功", data));
         } catch (Exception e) {
             log.error("文件上传失败: filename={}", file.getOriginalFilename(), e);
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
@@ -88,6 +88,35 @@ public class FileProcessingController {
         } finally {
             if (!logMap.isEmpty()) {
                 log.info("文件删除完成: {}", logMap);
+            }
+        }
+    }
+
+    /**
+     * 下载文件
+     *
+     * @param fileId 文件ID
+     * @return 文件字节流
+     */
+    @GetMapping("/download/{fileId}")
+    public ResponseEntity<byte[]> downloadFile(@PathVariable Long fileId) {
+        Map<String, Object> logMap = new HashMap<>();
+        try {
+            byte[] fileContent = fileUploadService.downloadFile(fileId);
+            
+            logMap.put("fileId", fileId);
+            logMap.put("fileSize", fileContent.length);
+
+            return ResponseEntity.ok()
+                    .header("Content-Disposition", "attachment; filename=file_" + fileId)
+                    .header("Content-Type", "application/octet-stream")
+                    .body(fileContent);
+        } catch (Exception e) {
+            log.error("文件下载失败: fileId={}", fileId, e);
+            return ResponseEntity.badRequest().build();
+        } finally {
+            if (!logMap.isEmpty()) {
+                log.info("文件下载完成: {}", logMap);
             }
         }
     }

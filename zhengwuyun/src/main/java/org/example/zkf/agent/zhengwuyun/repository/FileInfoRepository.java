@@ -20,17 +20,12 @@ public interface FileInfoRepository extends JpaRepository<FileInfo, Long> {
     List<FileInfo> findByUploaderId(Long uploaderId);
 
     /**
-     * 根据上传者ID分页查询文件列表
+     * 根据上传者ID分页查询文件列表（按上传时间降序）
      */
-    Page<FileInfo> findByUploaderId(Long uploaderId, Pageable pageable);
+    Page<FileInfo> findByUploaderIdOrderByUploadTimeDesc(Long uploaderId, Pageable pageable);
 
     /**
-     * 分页查询所有文件
+     * 分页查询所有文件（按上传时间降序）
      */
-    Page<FileInfo> findAll(Pageable pageable);
-
-    /**
-     * 根据文件key查询
-     */
-    FileInfo findByFileKey(String fileKey);
+    Page<FileInfo> findAllByOrderByUploadTimeDesc(Pageable pageable);
 }

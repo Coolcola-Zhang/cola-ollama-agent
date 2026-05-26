@@ -3,6 +3,7 @@ package org.example.zkf.agent.zhengwuyun.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.zkf.agent.domain.PasswordCryptoUtil;
 import org.example.zkf.agent.zhengwuyun.dto.AdminUserDTO;
+import org.example.zkf.agent.zhengwuyun.dto.UserBriefVO;
 import org.example.zkf.agent.zhengwuyun.model.AdminUser;
 import org.example.zkf.agent.zhengwuyun.service.AdminUserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,7 +77,12 @@ class AdminUserControllerTest {
     @DisplayName("注册用户 - 成功")
     void testRegister_Success() throws Exception {
         // Given
-        given(adminUserService.register(any(AdminUserDTO.class))).willReturn(testUser);
+        UserBriefVO expectedVO = new UserBriefVO(
+                testUser.getId(),
+                testUser.getUsername(),
+                testUser.getEmail()
+        );
+        given(adminUserService.register(any(AdminUserDTO.class))).willReturn(expectedVO);
 
         // When & Then
         mockMvc.perform(post("/api/admin/user/register")
@@ -85,9 +91,9 @@ class AdminUserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("success"))
                 .andExpect(jsonPath("$.message").value("用户注册成功"))
-                .andExpect(jsonPath("$.userId").value("test-uuid-001"))
-                .andExpect(jsonPath("$.username").value("testuser"))
-                .andExpect(jsonPath("$.email").value("test@example.com"));
+                .andExpect(jsonPath("$.data.userId").value("test-uuid-001"))
+                .andExpect(jsonPath("$.data.username").value("testuser"))
+                .andExpect(jsonPath("$.data.email").value("test@example.com"));
     }
 
     @Test

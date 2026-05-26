@@ -32,18 +32,11 @@ public class AdminUserController {
     public ResponseEntity<?> register(@RequestBody AdminUserDTO userDTO) {
         Map<String, Object> logMap = new HashMap<>();
         try {
-            // 注册用户
-            AdminUser registeredUser = adminUserService.register(userDTO);
-
-            // 返回成功响应
-            UserBriefVO userBriefVO = new UserBriefVO(
-                    registeredUser.getId(),
-                    registeredUser.getUsername(),
-                    registeredUser.getEmail()
-            );
+            // 调用 Service 层处理注册逻辑（包含 VO 转换）
+            UserBriefVO userBriefVO = adminUserService.register(userDTO);
             
             logMap.put("username", userDTO.getUsername());
-            logMap.put("userId", registeredUser.getId());
+            logMap.put("userId", userBriefVO.getUserId());
             
             return ResponseEntity.ok(ApiDataResponse.of("用户注册成功", userBriefVO));
 
@@ -133,16 +126,11 @@ public class AdminUserController {
     public ResponseEntity<?> updateUser(@RequestBody UpdateUserDTO updateDTO) {
         Map<String, Object> logMap = new HashMap<>();
         try {
-            AdminUser updatedUser = adminUserService.updateUser(updateDTO);
-
-            UserBriefVO userBriefVO = new UserBriefVO(
-                    updatedUser.getId(),
-                    updatedUser.getUsername(),
-                    updatedUser.getEmail()
-            );
+            // 调用 Service 层处理更新逻辑（包含 VO 转换）
+            UserBriefVO userBriefVO = adminUserService.updateUser(updateDTO);
             
             logMap.put("username", updateDTO.getUsername());
-            logMap.put("userId", updatedUser.getId());
+            logMap.put("userId", userBriefVO.getUserId());
             
             return ResponseEntity.ok(ApiDataResponse.of("用户信息更新成功", userBriefVO));
         } catch (Exception e) {

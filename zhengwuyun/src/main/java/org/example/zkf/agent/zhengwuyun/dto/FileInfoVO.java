@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 /**
  * 文件信息展示 DTO
  */
@@ -12,9 +14,11 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class FileInfoVO {
 
-    private String ossUrl;
+    private Long id;
 
     private String fileName;
 
-    private String fileType;
+    private Long fileSize;
+
+    private LocalDateTime uploadTime;
 }

@@ -3,48 +3,42 @@ package org.example.zkf.agent.zhengwuyun.model;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
 /**
- * 文件信息实体类
+ * 文件信息实体类 - 基于 Base64 编码存储
  */
 @Data
 @Entity
-@Table(name = "file_info")
+@Table(name = "zhengwu_files")
 public class FileInfo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
     private Long id;
 
-    @Column(name = "oss_url", nullable = false, length = 512)
-    private String ossUrl;
+    @Column(name = "file_name", nullable = false, length = 255)
+    private String fileName;
 
-    @Column(name = "file_key", nullable = false, length = 255)
-    private String fileKey;
-
-    @Column(name = "original_name", nullable = false, length = 255)
-    private String originalName;
-
-    @Column(name = "file_size")
+    @Column(name = "file_size", nullable = false)
     private Long fileSize;
 
-    @Column(name = "file_type", length = 50)
-    private String fileType;
+    @Column(name = "encoding_type", nullable = false, length = 32)
+    private String encodingType = "base64";
 
-    @Column(name = "bucket_name", length = 100)
-    private String bucketName;
+    @Lob
+    @Column(name = "encoded_data", nullable = false, columnDefinition = "LONGBLOB")
+    private byte[] encodedData;
 
-    @Column(name = "uploader_id")
+    @Column(name = "uploader_id", nullable = false)
     private Long uploaderId;
 
     @CreationTimestamp
-    @Column(name = "create_time", updatable = false)
-    private LocalDateTime createTime;
+    @Column(name = "upload_time", updatable = false)
+    private LocalDateTime uploadTime;
 
-    @UpdateTimestamp
-    @Column(name = "update_time")
-    private LocalDateTime updateTime;
+    @Column(name = "remark", length = 500)
+    private String remark;
 }

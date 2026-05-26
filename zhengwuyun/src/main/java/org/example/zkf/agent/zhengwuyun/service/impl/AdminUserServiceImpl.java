@@ -7,6 +7,7 @@ import org.example.zkf.agent.domain.ThreadPoolUtil;
 import org.example.zkf.agent.domain.enums.UserStatus;
 import org.example.zkf.agent.zhengwuyun.dto.AdminUserDTO;
 import org.example.zkf.agent.zhengwuyun.dto.UpdateUserDTO;
+import org.example.zkf.agent.zhengwuyun.dto.UserBriefVO;
 import org.example.zkf.agent.zhengwuyun.dto.UserDetailVO;
 import org.example.zkf.agent.zhengwuyun.model.AdminUser;
 import org.example.zkf.agent.zhengwuyun.repository.AdminUserRepository;
@@ -35,11 +36,11 @@ public class AdminUserServiceImpl implements AdminUserService {
      * 注册用户
      *
      * @param userDTO 用户注册信息（密码为密文）
-     * @return 注册成功的用户信息
+     * @return 注册成功的用户简要信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public AdminUser register(AdminUserDTO userDTO) {
+    public UserBriefVO register(AdminUserDTO userDTO) {
         Map<String, Object> logMap = new HashMap<>();
         try {
             // 1. 校验用户名是否已存在
@@ -82,7 +83,12 @@ public class AdminUserServiceImpl implements AdminUserService {
             logMap.put("userId", savedUser.getId());
             logMap.put("email", userDTO.getEmail());
 
-            return savedUser;
+            // 6. 转换为 VO 返回（在 Service 层完成转换）
+            return new UserBriefVO(
+                    savedUser.getId(),
+                    savedUser.getUsername(),
+                    savedUser.getEmail()
+            );
         } finally {
             if (!logMap.isEmpty()) {
                 log.info("用户注册完成: {}", logMap);
@@ -193,11 +199,11 @@ public class AdminUserServiceImpl implements AdminUserService {
      * 更新用户信息
      *
      * @param updateDTO 更新信息
-     * @return 更新后的用户信息
+     * @return 更新后的用户简要信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public AdminUser updateUser(UpdateUserDTO updateDTO) {
+    public UserBriefVO updateUser(UpdateUserDTO updateDTO) {
         Map<String, Object> logMap = new HashMap<>();
         try {
             // 1. 查询用户
@@ -230,7 +236,12 @@ public class AdminUserServiceImpl implements AdminUserService {
             logMap.put("username", updateDTO.getUsername());
             logMap.put("userId", updatedUser.getId());
 
-            return updatedUser;
+            // 4. 转换为 VO 返回（在 Service 层完成转换）
+            return new UserBriefVO(
+                    updatedUser.getId(),
+                    updatedUser.getUsername(),
+                    updatedUser.getEmail()
+            );
         } finally {
             if (!logMap.isEmpty()) {
                 log.info("用户信息更新完成: {}", logMap);
