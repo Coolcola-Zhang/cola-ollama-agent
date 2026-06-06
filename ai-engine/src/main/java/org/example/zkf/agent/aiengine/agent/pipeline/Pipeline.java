@@ -1,4 +1,4 @@
-package org.example.zkf.agent.zhengwuyun.agent.pipeline;
+package org.example.zkf.agent.aiengine.agent.pipeline;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * 流水线引擎 — 按顺序执行所有注册的 Step
+ * 流水线引擎 -- 按顺序执行所有注册的 Step
  */
 @Component
 public class Pipeline {
@@ -20,7 +20,6 @@ public class Pipeline {
     private final Map<String, AgentStep> stepMap;
 
     public Pipeline(List<AgentStep> steps) {
-        // 按 id 建索引，方便按顺序查找
         this.stepMap = steps.stream()
                 .collect(Collectors.toMap(AgentStep::id, Function.identity()));
         log.info("已注册步骤: {}", stepMap.keySet());
@@ -43,10 +42,10 @@ public class Pipeline {
                 throw new IllegalArgumentException("未知步骤: " + stepId + "，可用步骤: " + stepMap.keySet());
             }
 
-            log.info("▶ 执行步骤 [{}]", stepId);
+            log.info("执行步骤 [{}]", stepId);
             current = step.execute(current, ctx);
             ctx.put(stepId, current);
-            log.info("  ✅ [{}] 输出: {}", stepId, truncate(current, 100));
+            log.info("  [{}] 输出: {}", stepId, truncate(current, 100));
         }
 
         return new PipelineResult(ctx);

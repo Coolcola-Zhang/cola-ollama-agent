@@ -2,6 +2,7 @@ package org.example.zkf.agent.zhengwuyun.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.zkf.agent.aiengine.rag.RagKnowledgeService;
 import org.example.zkf.agent.domain.ThreadPoolUtil;
 import org.example.zkf.agent.zhengwuyun.dto.FileInfoVO;
 import org.example.zkf.agent.zhengwuyun.model.FileInfo;

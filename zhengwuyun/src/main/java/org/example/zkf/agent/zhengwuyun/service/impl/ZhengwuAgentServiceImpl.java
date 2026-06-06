@@ -1,18 +1,11 @@
 package org.example.zkf.agent.zhengwuyun.service.impl;
 
-import com.alibaba.cloud.ai.graph.agent.ReactAgent;
-import com.alibaba.cloud.ai.graph.checkpoint.savers.MemorySaver;
 import com.alibaba.cloud.ai.graph.exception.GraphRunnerException;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.zkf.agent.zhengwuyun.service.RagKnowledgeService;
+import org.example.zkf.agent.aiengine.AbstractAgentService;
+import org.example.zkf.agent.aiengine.AgentResponse;
+import org.example.zkf.agent.aiengine.rag.RagKnowledgeService;
 import org.example.zkf.agent.zhengwuyun.service.ZhengwuAgentService;
-import org.springframework.ai.chat.messages.AssistantMessage;
-import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.api.OpenAiApi;
-import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -24,16 +17,7 @@ import java.util.Map;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
-
-    @Value("${spring.ai.openai.base-url:https://api.deepseek.com/v1}")
-    private String deepseekBaseUrl;
-
-    @Value("${spring.ai.openai.api-key:}")
-    private String apiKey;
-
-    private final RagKnowledgeService ragKnowledgeService;
+public class ZhengwuAgentServiceImpl extends AbstractAgentService implements ZhengwuAgentService {
 
     // 默认系统提示词
     private static final String DEFAULT_SYSTEM_PROMPT = 
@@ -63,6 +47,10 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
             "3. 语言清晰易懂，符合政务服务规范\n" +
             "4. 如有必要，给出具体的建议或操作步骤\n" +
             "5. 如涉及政策法规，请确保信息准确可靠";
+
+    public ZhengwuAgentServiceImpl(RagKnowledgeService ragKnowledgeService) {
+        super(ragKnowledgeService);
+    }
 
     @Override
     public AgentResponse executeWorkflow(String userQuestion, String systemPrompt) {
@@ -103,21 +91,13 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
     private String executeAnalysis(String userQuestion) throws GraphRunnerException {
         Map<String, Object> logMap = new HashMap<>();
         try {
-            ChatModel deepseekModel = createChatModel("deepseek-chat", 0.3);
-            
-            ReactAgent analysisAgent = ReactAgent.builder()
-                    .name("政务信息分析助手")
-                    .model(deepseekModel)
-                    .instruction(ANALYSIS_INSTRUCTION)
-                    .saver(new MemorySaver())
-                    .build();
-
-            AssistantMessage result = analysisAgent.call(userQuestion);
+            String result = executeAgent("政务信息分析助手", ANALYSIS_INSTRUCTION,
+                    userQuestion, "deepseek-chat", 0.3);
             
             logMap.put("questionLength", userQuestion != null ? userQuestion.length() : 0);
-            logMap.put("resultLength", result.getText() != null ? result.getText().length() : 0);
+            logMap.put("resultLength", result != null ? result.length() : 0);
             
-            return result.getText();
+            return result;
         } catch (GraphRunnerException e) {
             log.error("DeepSeek 分析 Agent 执行失败", e);
             throw e;
@@ -134,30 +114,23 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
     private String executeAnswer(String summary, String customSystemPrompt) throws GraphRunnerException {
         Map<String, Object> logMap = new HashMap<>();
         try {
-            ChatModel deepseekModel = createChatModel("deepseek-chat", 0.7);
-            
             String systemPrompt = (customSystemPrompt != null && !customSystemPrompt.isEmpty()) 
                     ? customSystemPrompt 
                     : DEFAULT_SYSTEM_PROMPT;
 
-            ReactAgent answerAgent = ReactAgent.builder()
-                    .name("政务回答助手")
-                    .model(deepseekModel)
-                    .instruction(String.format(ANSWER_INSTRUCTION_TEMPLATE, systemPrompt))
-                    .saver(new MemorySaver())
-                    .build();
-
             // 构建包含 RAG 知识的最终提示词
             String ragContext = retrieveAndBuildRagContext(summary);
             String finalPrompt = buildFinalPromptWithRag(summary, ragContext);
-            
-            AssistantMessage result = answerAgent.call(finalPrompt);
+
+            String result = executeAgent("政务回答助手",
+                    String.format(ANSWER_INSTRUCTION_TEMPLATE, systemPrompt),
+                    finalPrompt, "deepseek-chat", 0.7);
             
             logMap.put("summaryLength", summary != null ? summary.length() : 0);
             logMap.put("ragContextLength", ragContext != null ? ragContext.length() : 0);
-            logMap.put("resultLength", result.getText() != null ? result.getText().length() : 0);
+            logMap.put("resultLength", result != null ? result.length() : 0);
             
-            return result.getText();
+            return result;
         } catch (GraphRunnerException e) {
             log.error("DeepSeek 回答 Agent 执行失败", e);
             throw e;
@@ -169,26 +142,12 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
     }
 
     /**
-     * 构建最终提示词
-     */
-    private String buildFinalPrompt(String summary) {
-        return String.format(
-                "以下是经过专业分析的用户问题总结：\n\n" +
-                "=== 信息总结 ===\n" +
-                "%s\n" +
-                "================\n\n" +
-                "请基于以上总结，为用户提供详细、准确的回答。",
-                summary
-        );
-    }
-
-    /**
      * 检索并构建 RAG 上下文
      */
     private String retrieveAndBuildRagContext(String query) {
         Map<String, Object> logMap = new HashMap<>();
         try {
-            java.util.List<String> knowledgeSnippets = ragKnowledgeService.retrieveKnowledge(query, 3);
+            java.util.List<String> knowledgeSnippets = retrieveKnowledge(query, 3);
             
             if (knowledgeSnippets.isEmpty()) {
                 logMap.put("query", query);
@@ -233,23 +192,5 @@ public class ZhengwuAgentServiceImpl implements ZhengwuAgentService {
                 summary,
                 ragContext
         );
-    }
-
-    /**
-     * 创建指定模型的 ChatModel
-     */
-    private ChatModel createChatModel(String modelName, double temperature) {
-        return OpenAiChatModel.builder()
-                .openAiApi(OpenAiApi.builder()
-                        .baseUrl(deepseekBaseUrl)
-                        .apiKey(apiKey)
-                        .build())
-                .defaultOptions(
-                        OpenAiChatOptions.builder()
-                                .model(modelName)
-                                .temperature(temperature)
-                                .build()
-                )
-                .build();
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.context.annotation.ComponentScan;
 @SpringBootApplication
 @ComponentScan(basePackages = {
         "org.example.zkf.agent.zhengwuyun",
+        "org.example.zkf.agent.aiengine",
         "org.example.zkf.agent.domain"
 })
 public class ZhengwuyunApplication {

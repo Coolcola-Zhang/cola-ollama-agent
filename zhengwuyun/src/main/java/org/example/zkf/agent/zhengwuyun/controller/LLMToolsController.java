@@ -5,6 +5,7 @@ import com.alibaba.cloud.ai.graph.checkpoint.savers.MemorySaver;
 import com.aliyuncs.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.zkf.agent.aiengine.AgentResponse;
 import org.example.zkf.agent.zhengwuyun.dto.AgentRequest;
 import org.example.zkf.agent.zhengwuyun.dto.ApiDataResponse;
 import org.example.zkf.agent.zhengwuyun.dto.ApiResponse;
@@ -86,7 +87,7 @@ public class LLMToolsController {
         Map<String, Object> logMap = new HashMap<>();
         try {
             // 调用领域服务执行业务逻辑
-            ZhengwuAgentService.AgentResponse response = 
+            AgentResponse response = 
                     zhengwuAgentService.executeWorkflow(request.getTask(), request.getSystemPrompt());
 
             // 构建 HTTP 响应

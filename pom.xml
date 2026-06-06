@@ -16,8 +16,9 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>zhengwuyun</module>
         <module>domain</module>
+        <module>ai-engine</module>
+        <module>zhengwuyun</module>
     </modules>
 
     <properties>

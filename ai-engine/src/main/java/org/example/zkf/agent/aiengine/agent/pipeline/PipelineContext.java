@@ -1,10 +1,10 @@
-package org.example.zkf.agent.zhengwuyun.agent.pipeline;
+package org.example.zkf.agent.aiengine.agent.pipeline;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 流水线上下文 — 每个步骤往里写结果，后续步骤读取
+ * 流水线上下文 -- 每个步骤往里写结果，后续步骤读取
  */
 public class PipelineContext {
 

@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.zkf.agent.zhengwuyun.dto.ApiDataResponse;
 import org.example.zkf.agent.zhengwuyun.dto.ApiResponse;
 import org.example.zkf.agent.zhengwuyun.dto.KnowledgeRequest;
-import org.example.zkf.agent.zhengwuyun.service.RagKnowledgeService;
+import org.example.zkf.agent.aiengine.rag.RagKnowledgeService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

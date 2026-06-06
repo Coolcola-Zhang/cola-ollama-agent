@@ -1,4 +1,4 @@
-package org.example.zkf.agent.zhengwuyun.agent.config;
+package org.example.zkf.agent.aiengine.agent.config;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 模型工厂 — 按 model name 缓存 ChatClient，避免重复创建
+ * 模型工厂 -- 按 model name 缓存 ChatClient，避免重复创建
  */
 @Configuration
 public class AgentModelFactory {

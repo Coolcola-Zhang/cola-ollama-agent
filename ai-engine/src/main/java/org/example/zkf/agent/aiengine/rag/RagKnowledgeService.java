@@ -1,6 +1,7 @@
-package org.example.zkf.agent.zhengwuyun.service;
+package org.example.zkf.agent.aiengine.rag;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * RAG 知识检索服务接口
@@ -23,7 +24,7 @@ public interface RagKnowledgeService {
      * @param content 文档内容
      * @param metadata 元数据（如分类、来源等）
      */
-    void addKnowledge(String documentId, String content, java.util.Map<String, Object> metadata);
+    void addKnowledge(String documentId, String content, Map<String, Object> metadata);
 
     /**
      * 批量添加知识文档
@@ -38,6 +39,6 @@ public interface RagKnowledgeService {
     record KnowledgeDocument(
             String id,
             String content,
-            java.util.Map<String, Object> metadata
+            Map<String, Object> metadata
     ) {}
 }

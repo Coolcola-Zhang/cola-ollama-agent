@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local docs (AI generated notes, guides, etc.) ###
+docs-local/

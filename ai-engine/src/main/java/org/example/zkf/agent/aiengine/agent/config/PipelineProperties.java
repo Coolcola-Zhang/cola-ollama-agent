@@ -1,4 +1,4 @@
-package org.example.zkf.agent.zhengwuyun.agent.config;
+package org.example.zkf.agent.aiengine.agent.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
